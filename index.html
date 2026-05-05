@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Asistente Clínico — Pablo González Fisioterapia</title>
+<style>
+:root {
+  --verde:#1B5E20;--verde-claro:#E8F5E9;--verde-medio:#4CAF50;
+  --gris:#F5F5F5;--gris-borde:#E0E0E0;--texto:#212121;--texto-sec:#666;
+  --rojo:#C62828;--rojo-claro:#FFEBEE;--naranja:#E65100;--naranja-claro:#FFF3E0;
+  --azul:#1565C0;--azul-claro:#E3F2FD;--radio:10px;--sombra:0 2px 12px rgba(0,0,0,0.08);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#F0F4F0;color:var(--texto);min-height:100vh;}
+.topbar{background:var(--verde);color:white;padding:14px 20px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,0.2);}
+.topbar-logo{font-size:20px;font-weight:700;}
+.topbar-sub{font-size:11px;opacity:0.8;}
+.topbar-right{margin-left:auto;font-size:11px;opacity:0.7;text-align:right;}
+
+/* NAV TABS */
+.nav-tabs{display:flex;background:white;border-bottom:2px solid var(--gris-borde);position:sticky;top:54px;z-index:99;box-shadow:0 2px 6px rgba(0,0,0,0.06);}
+.nav-tab{flex:1;padding:13px 8px;text-align:center;font-size:13px;font-weight:500;color:var(--texto-sec);cursor:pointer;border-bottom:3px solid transparent;transition:all 0.2s;user-select:none;}
+.nav-tab:hover{background:var(--gris);color:var(--texto);}
+.nav-tab.active{color:var(--verde);border-bottom-color:var(--verde);background:var(--verde-claro);}
+.nav-tab .tab-icon{display:block;font-size:18px;margin-bottom:2px;}
+
+.container{max-width:800px;margin:0 auto;padding:20px 16px 60px;}
+.panel{display:none;}.panel.active{display:block;}
+
+.card{background:white;border-radius:var(--radio);box-shadow:var(--sombra);margin-bottom:16px;overflow:hidden;}
+.card-header{background:var(--verde);color:white;padding:13px 18px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px;}
+.card-body{padding:18px;}
+
+.aviso{background:var(--naranja-claro);border-left:4px solid var(--naranja);border-radius:var(--radio);padding:13px 15px;margin-bottom:16px;font-size:13px;color:#4E2800;line-height:1.5;}
+.aviso strong{font-weight:600;}
+
+/* FICHA SELECTOR */
+.ficha-selector{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.ficha-btn{padding:12px 8px;border:2px solid var(--gris-borde);border-radius:var(--radio);background:white;cursor:pointer;text-align:center;transition:all 0.2s;font-size:12px;color:var(--texto-sec);}
+.ficha-btn:hover{border-color:var(--verde-medio);color:var(--verde);}
+.ficha-btn.active{border-color:var(--verde);background:var(--verde-claro);color:var(--verde);font-weight:600;}
+.ficha-btn .fi{font-size:20px;display:block;margin-bottom:4px;}
+
+/* GRABACIÓN */
+.record-area{display:flex;flex-direction:column;align-items:center;padding:18px 0 8px;gap:10px;}
+.record-circle{width:76px;height:76px;border-radius:50%;background:var(--verde-claro);border:3px solid var(--verde);display:flex;align-items:center;justify-content:center;font-size:30px;cursor:pointer;transition:all 0.2s;user-select:none;}
+.record-circle:hover{transform:scale(1.05);}
+.record-circle.recording{background:var(--rojo-claro);border-color:var(--rojo);animation:pulso 1.2s infinite;}
+@keyframes pulso{0%,100%{box-shadow:0 0 0 0 rgba(198,40,40,0.3);}50%{box-shadow:0 0 0 12px rgba(198,40,40,0);}}
+.record-status{font-size:13px;color:var(--texto-sec);font-weight:500;}
+.record-timer{font-size:26px;font-weight:700;color:var(--rojo);font-family:'Courier New',monospace;display:none;}
+.record-timer.visible{display:block;}
+.audio-ok{background:var(--verde-claro);border-radius:8px;padding:7px 14px;font-size:12px;color:var(--verde);font-weight:500;display:none;}
+.audio-ok.visible{display:block;}
+.divider{display:flex;align-items:center;gap:12px;margin:14px 0;color:var(--texto-sec);font-size:12px;}
+.divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--gris-borde);}
+textarea{width:100%;min-height:100px;padding:11px;border:1.5px solid var(--gris-borde);border-radius:var(--radio);font-size:14px;line-height:1.6;resize:vertical;font-family:inherit;color:var(--texto);transition:border-color 0.2s;}
+textarea:focus{outline:none;border-color:var(--verde);}
+
+.btn-generar{width:100%;padding:15px;background:var(--verde);color:white;border:none;border-radius:var(--radio);font-size:15px;font-weight:600;cursor:pointer;transition:all 0.2s;letter-spacing:0.3px;}
+.btn-generar:hover{background:#155724;transform:translateY(-1px);box-shadow:0 4px 12px rgba(27,94,32,0.3);}
+.btn-generar:disabled{background:#9E9E9E;transform:none;box-shadow:none;cursor:not-allowed;}
+
+.loading{display:none;text-align:center;padding:28px 20px;}
+.loading.visible{display:block;}
+.loading-spinner{width:38px;height:38px;border:3px solid var(--gris-borde);border-top-color:var(--verde);border-radius:50%;animation:spin 0.8s linear infinite;margin:0 auto 12px;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.loading-text{font-size:13px;color:var(--texto-sec);}
+
+.resultado{display:none;}.resultado.visible{display:block;}
+.ficha-resultado{background:white;border-radius:var(--radio);box-shadow:var(--sombra);overflow:hidden;margin-bottom:16px;}
+.fr-header{background:var(--verde);color:white;padding:15px 18px;display:flex;justify-content:space-between;align-items:center;}
+.fr-header h2{font-size:14px;font-weight:600;}
+.fr-header .fecha{font-size:11px;opacity:0.8;}
+.seccion{padding:15px 18px;border-bottom:1px solid var(--gris-borde);}
+.seccion:last-child{border-bottom:none;}
+.sec-titulo{font-size:10px;font-weight:700;color:var(--verde);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:10px;}
+.campo-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;}
+.campo-grid.full{grid-template-columns:1fr;}
+.campo label{font-size:11px;color:var(--texto-sec);display:block;margin-bottom:3px;}
+.campo-valor{font-size:13px;color:var(--texto);background:var(--gris);border-radius:6px;padding:7px 9px;min-height:30px;line-height:1.5;}
+.campo-valor.vacio{color:#BDBDBD;font-style:italic;}
+.campo-valor.alerta{background:var(--rojo-claro);color:var(--rojo);}
+
+.acciones{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:4px;}
+.btn-sec{padding:12px;border:1.5px solid var(--gris-borde);border-radius:var(--radio);background:white;font-size:13px;cursor:pointer;font-family:inherit;color:var(--texto);transition:all 0.2s;}
+.btn-sec:hover{background:var(--gris);}
+.btn-prim{padding:12px;background:var(--verde);color:white;border:none;border-radius:var(--radio);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;transition:all 0.2s;}
+.btn-prim:hover{background:#155724;}
+.descarga-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;}
+.btn-descarga{padding:11px;border:1.5px solid var(--verde);border-radius:var(--radio);background:var(--verde-claro);color:var(--verde);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;transition:all 0.2s;text-align:center;}
+.btn-descarga:hover{background:var(--verde);color:white;}
+.disclaimer{font-size:11px;color:var(--texto-sec);text-align:center;margin-top:12px;line-height:1.5;padding:0 10px;}
+
+/* ===== PANEL DOCUMENTOS ===== */
+.doc-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:4px;}
+.doc-card{border:2px solid var(--gris-borde);border-radius:var(--radio);padding:16px 12px;text-align:center;cursor:pointer;transition:all 0.2s;background:white;}
+.doc-card:hover{border-color:var(--verde-medio);transform:translateY(-2px);box-shadow:var(--sombra);}
+.doc-card.selected{border-color:var(--verde);background:var(--verde-claro);}
+.doc-icon{font-size:26px;margin-bottom:6px;}
+.doc-nombre{font-size:13px;font-weight:600;color:var(--texto);margin-bottom:3px;}
+.doc-desc{font-size:11px;color:var(--texto-sec);}
+
+/* DOCUMENTO MOSTRADO */
+.doc-mostrado{display:none;}.doc-mostrado.visible{display:block;}
+.doc-papel{background:white;border-radius:var(--radio);box-shadow:var(--sombra);overflow:hidden;margin-bottom:16px;}
+.doc-papel-header{background:var(--verde);color:white;padding:13px 18px;display:flex;justify-content:space-between;align-items:center;}
+.doc-papel-header h3{font-size:14px;font-weight:600;}
+.doc-contenido{padding:20px 22px;max-height:55vh;overflow-y:auto;border-bottom:1px solid var(--gris-borde);}
+.doc-contenido h4{font-size:13px;font-weight:700;color:var(--verde);margin:16px 0 6px;text-transform:uppercase;letter-spacing:0.04em;}
+.doc-contenido h4:first-child{margin-top:0;}
+.doc-contenido p{font-size:13px;line-height:1.6;color:var(--texto);margin-bottom:8px;}
+.doc-contenido .campo-doc{margin-bottom:10px;}
+.doc-contenido .campo-doc label{font-size:11px;color:var(--texto-sec);display:block;margin-bottom:3px;}
+.doc-contenido input[type=text]{width:100%;padding:8px 10px;border:1px solid var(--gris-borde);border-radius:6px;font-size:13px;font-family:inherit;}
+.doc-contenido input[type=text]:focus{outline:none;border-color:var(--verde);}
+.doc-contenido .fila-2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.doc-contenido .check-group{display:flex;gap:16px;margin:8px 0;}
+.doc-contenido .check-item{display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;}
+.doc-contenido .check-item input{width:16px;height:16px;cursor:pointer;}
+.lista-efectos{font-size:12px;color:var(--texto-sec);line-height:1.7;padding-left:16px;}
+.lista-efectos li{margin-bottom:4px;}
+
+/* FIRMA DIGITAL */
+.firma-section{padding:16px 18px;}
+.firma-titulo{font-size:11px;font-weight:700;color:var(--verde);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:10px;}
+.firma-info{font-size:12px;color:var(--texto-sec);margin-bottom:10px;line-height:1.5;}
+.canvas-wrapper{border:2px dashed var(--gris-borde);border-radius:var(--radio);overflow:hidden;background:#FAFAFA;position:relative;}
+.canvas-wrapper.firmando{border-color:var(--verde);background:white;}
+canvas#firmaCanvas{display:block;width:100%;height:160px;touch-action:none;cursor:crosshair;}
+.firma-controles{display:flex;gap:8px;margin-top:10px;}
+.btn-limpiar{flex:1;padding:10px;border:1.5px solid var(--gris-borde);border-radius:var(--radio);background:white;font-size:13px;cursor:pointer;font-family:inherit;color:var(--texto);}
+.btn-limpiar:hover{background:var(--gris);}
+.btn-confirmar-firma{flex:2;padding:10px;background:var(--verde);color:white;border:none;border-radius:var(--radio);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;transition:all 0.2s;}
+.btn-confirmar-firma:hover{background:#155724;}
+.btn-confirmar-firma:disabled{background:#9E9E9E;cursor:not-allowed;}
+
+.firma-ok{display:none;background:var(--verde-claro);border-radius:var(--radio);padding:14px;text-align:center;margin-top:10px;}
+.firma-ok.visible{display:block;}
+.firma-ok p{font-size:14px;color:var(--verde);font-weight:600;margin-bottom:4px;}
+.firma-ok small{font-size:11px;color:var(--texto-sec);}
+.firma-preview{max-width:200px;margin:8px auto 0;border:1px solid var(--gris-borde);border-radius:6px;background:white;}
+
+.doc-acciones{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:14px 18px;}
+.btn-doc{padding:11px 6px;border:1.5px solid var(--gris-borde);border-radius:var(--radio);background:white;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;color:var(--texto);text-align:center;transition:all 0.2s;}
+.btn-doc:hover{background:var(--gris);}
+.btn-doc.verde{background:var(--verde);color:white;border-color:var(--verde);}
+.btn-doc.verde:hover{background:#155724;}
+
+@media(max-width:600px){
+  .ficha-selector,.doc-grid,.campo-grid,.acciones,.descarga-grid,.doc-acciones{grid-template-columns:1fr;}
+  .doc-contenido .fila-2{grid-template-columns:1fr;}
+}
+@media print{
+  .topbar,.nav-tabs,.card:not(.doc-papel),.aviso,.doc-grid,.firma-controles,.doc-acciones,.acciones,.descarga-grid{display:none!important;}
+  .doc-papel{box-shadow:none;border:1px solid #ccc;}
+  body{background:white;}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div>
+    <div class="topbar-logo">PG Fisioterapia</div>
+    <div class="topbar-sub">Asistente Clínico Digital</div>
+  </div>
+  <div class="topbar-right">Pablo González Rodríguez<br>Col. nº 4002</div>
+</div>
+
+<div class="nav-tabs">
+  <div class="nav-tab active" onclick="cambiarPanel('historia')" id="tab-historia">
+    <span class="tab-icon">📋</span>Historia clínica
+  </div>
+  <div class="nav-tab" onclick="cambiarPanel('documentos')" id="tab-documentos">
+    <span class="tab-icon">✍️</span>Documentos y firma
+  </div>
+</div>
+
+<div class="container">
+
+<!-- ===================== PANEL HISTORIA ===================== -->
+<div class="panel active" id="panel-historia">
+
+  <div class="aviso"><strong>⚠ Aviso RGPD:</strong> Informa al paciente antes de grabar y obtén su consentimiento verbal. El audio se procesa solo para generar la ficha y no se almacena.</div>
+
+  <div class="card">
+    <div class="card-header">📋 Tipo de valoración</div>
+    <div class="card-body">
+      <div class="ficha-selector">
+        <button class="ficha-btn active" onclick="selFicha('general')" id="btn-general"><span class="fi">🏥</span>Ficha general</button>
+        <button class="ficha-btn" onclick="selFicha('bruxismo')" id="btn-bruxismo"><span class="fi">🦷</span>Bruxismo STAB</button>
+        <button class="ficha-btn" onclick="selFicha('oculomotor')" id="btn-oculomotor"><span class="fi">👁</span>Oculomotor</button>
+        <button class="ficha-btn" onclick="selFicha('vestibular')" id="btn-vestibular"><span class="fi">🧠</span>Vestibular</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" id="panel-entrada">
+    <div class="card-header">🎙 Captura de consulta</div>
+    <div class="card-body">
+      <div class="record-area">
+        <div class="record-circle" id="recordCircle" onclick="toggleGrab()">🎙</div>
+        <div class="record-status" id="recordStatus">Pulsa para grabar</div>
+        <div class="record-timer" id="recordTimer">00:00</div>
+        <div class="audio-ok" id="audioOk">✓ Grabación lista</div>
+      </div>
+      <div class="divider">o escribe el texto</div>
+      <textarea id="transcripcion" placeholder="Describe al paciente o pega la transcripción...&#10;&#10;Ej: Paciente mujer 42 años, dolor cervical 3 meses, irradiación brazo derecho, trabaja en oficina, HTA, toma enalapril, sin alergias..."></textarea>
+    </div>
+  </div>
+
+  <button class="btn-generar" id="btnGenerar" onclick="generarFicha()">Generar historia clínica con IA →</button>
+
+  <div class="loading" id="loading">
+    <div class="loading-spinner"></div>
+    <div class="loading-text">Analizando la consulta y generando la ficha...</div>
+  </div>
+
+  <div class="resultado" id="resultado">
+    <div class="ficha-resultado" id="fichaResultado"></div>
+    <div class="acciones">
+      <button class="btn-sec" onclick="resetApp()">↩ Nueva</button>
+      <button class="btn-prim" onclick="copiarSheets()">Copiar para Google Sheets</button>
+    </div>
+    <div class="descarga-grid">
+      <button class="btn-descarga" onclick="descargarTexto()">⬇ Descargar texto</button>
+      <button class="btn-descarga" onclick="window.print()">🖨 Imprimir / PDF</button>
+    </div>
+    <div class="disclaimer">Revisa siempre la ficha antes de guardar. La IA puede cometer errores.</div>
+  </div>
+
+</div>
+
+<!-- ===================== PANEL DOCUMENTOS ===================== -->
+<div class="panel" id="panel-documentos">
+
+  <div class="card" id="selector-docs">
+    <div class="card-header">✍️ Selecciona el documento</div>
+    <div class="card-body">
+      <div class="doc-grid">
+        <div class="doc-card" onclick="mostrarDoc('tratamiento')">
+          <div class="doc-icon">📄</div>
+          <div class="doc-nombre">Consentimiento tratamiento</div>
+          <div class="doc-desc">General fisioterapia</div>
+        </div>
+        <div class="doc-card" onclick="mostrarDoc('puncion')">
+          <div class="doc-icon">💉</div>
+          <div class="doc-nombre">Consentimiento punción seca</div>
+          <div class="doc-desc">Puntos gatillo miofasciales</div>
+        </div>
+        <div class="doc-card" onclick="mostrarDoc('imagenes')">
+          <div class="doc-icon">📸</div>
+          <div class="doc-nombre">Consentimiento imágenes</div>
+          <div class="doc-desc">Uso redes sociales y medios</div>
+        </div>
+        <div class="doc-card" onclick="mostrarDoc('rgpd')">
+          <div class="doc-icon">🔒</div>
+          <div class="doc-nombre">Protección de datos</div>
+          <div class="doc-desc">RGPD / LOPDGDD</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="doc-mostrado" id="doc-mostrado">
+    <div class="doc-papel">
+      <div class="doc-papel-header">
+        <h3 id="doc-titulo">Documento</h3>
+        <span style="font-size:11px;opacity:0.8;" id="doc-fecha"></span>
+      </div>
+      <div class="doc-contenido" id="doc-contenido"></div>
+
+      <!-- FIRMA -->
+      <div class="firma-section">
+        <div class="firma-titulo">Firma digital del paciente</div>
+        <div class="firma-info">El paciente firma directamente en la pantalla de la tablet con el dedo o stylus.</div>
+        <div class="canvas-wrapper" id="canvasWrapper">
+          <canvas id="firmaCanvas"></canvas>
+        </div>
+        <div class="firma-controles">
+          <button class="btn-limpiar" onclick="limpiarFirma()">🗑 Borrar firma</button>
+          <button class="btn-confirmar-firma" id="btnConfirmarFirma" onclick="confirmarFirma()">✓ Confirmar firma</button>
+        </div>
+        <div class="firma-ok" id="firmaOk">
+          <p>✓ Documento firmado correctamente</p>
+          <small id="firmaTimestamp"></small>
+          <img id="firmaPreview" class="firma-preview" alt="Firma"/>
+        </div>
+      </div>
+
+      <div class="doc-acciones">
+        <button class="btn-doc" onclick="volverDocs()">← Volver</button>
+        <button class="btn-doc" onclick="window.print()">🖨 Imprimir</button>
+        <button class="btn-doc verde" onclick="guardarDocFirmado()" id="btnGuardar" disabled>💾 Guardar</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<script>
+// ===== ESTADO GLOBAL =====
+let fichaSeleccionada='general';
+let grabando=false,mediaRec=null,intervalo=null,segs=0,textoGrab='',datosGen=null;
+let firmaSig=null,docActual=null,firmaTrazando=false;
+
+// ===== NAVEGACIÓN =====
+function cambiarPanel(p){
+  document.querySelectorAll('.panel').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(el=>el.classList.remove('active'));
+  document.getElementById('panel-'+p).classList.add('active');
+  document.getElementById('tab-'+p).classList.add('active');
+}
+
+// ===== HISTORIA CLÍNICA =====
+function selFicha(t){
+  fichaSeleccionada=t;
+  document.querySelectorAll('.ficha-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('btn-'+t).classList.add('active');
+}
+function toggleGrab(){grabando?detenerGrab():iniciarGrab();}
+function iniciarGrab(){
+  if(!navigator.mediaDevices){alert('Usa el campo de texto.');return;}
+  navigator.mediaDevices.getUserMedia({audio:true}).then(stream=>{
+    grabando=true;segs=0;
+    mediaRec=new MediaRecorder(stream);
+    mediaRec.ondataavailable=()=>{};
+    mediaRec.onstop=()=>{
+      stream.getTracks().forEach(t=>t.stop());
+      textoGrab='[Grabación de '+fmtT(segs)+']';
+      document.getElementById('audioOk').textContent='✓ Grabación de '+fmtT(segs)+' lista';
+      document.getElementById('audioOk').classList.add('visible');
+    };
+    mediaRec.start();
+    const c=document.getElementById('recordCircle');
+    c.textContent='⏹';c.classList.add('recording');
+    document.getElementById('recordStatus').textContent='Grabando... pulsa para detener';
+    document.getElementById('recordTimer').classList.add('visible');
+    intervalo=setInterval(()=>{segs++;document.getElementById('recordTimer').textContent=fmtT(segs);},1000);
+  }).catch(()=>alert('No se pudo acceder al micrófono.'));
+}
+function detenerGrab(){
+  grabando=false;
+  if(mediaRec)mediaRec.stop();
+  clearInterval(intervalo);
+  const c=document.getElementById('recordCircle');
+  c.textContent='✓';c.classList.remove('recording');
+  document.getElementById('recordStatus').textContent='Grabación completada';
+  document.getElementById('recordTimer').classList.remove('visible');
+}
+function fmtT(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
+
+async function generarFicha(){
+  const txt=document.getElementById('transcripcion').value.trim();
+  const contenido=txt||textoGrab;
+  if(!contenido){alert('Graba la consulta o escribe la información.');return;}
+  document.getElementById('panel-entrada').style.display='none';
+  document.getElementById('btnGenerar').style.display='none';
+  document.getElementById('loading').classList.add('visible');
+
+  const prompts={
+    general:`Eres asistente clínico de Pablo González Rodríguez, fisioterapeuta Col.4002. Extrae información del texto y devuelve SOLO JSON sin texto extra:\n{"paciente":"","dni":"","tlf":"","anio_nacimiento":"","email":"","motivo_consulta":"","tiempo_evolucion":"","localizacion":"","eva":"","alergias_no_si":"NO","alergia_a":"","antecedentes_hta":false,"antecedentes_dl":false,"antecedentes_dm":false,"antecedentes_otros":"","medicacion":"","profesion":"","actividad_fisica":"","exploracion_fisica":"","juicio_clinico":"","plan_tratamiento":"","observaciones":""}`,
+    bruxismo:`Eres asistente clínico de Pablo González Rodríguez Col.4002. Rellena valoración STAB. SOLO JSON:\n{"paciente":"","fecha_nacimiento":"","motivo_consulta":"","bs_aprieta":false,"bs_rechina":false,"bv_aprieta":false,"bv_rechina":false,"tension_mandibular":false,"dolor_mandibular":false,"cefalea":false,"desgaste_dental":false,"tinnitus":false,"diagnostico_ttm":"","mialgia":false,"artralgia":false,"hipertrofia_masetero":false,"grado_desgaste":"","ansiedad":"","depresion":"","estres":"","apnea":false,"insomnio":false,"posicion_dormir":"","medicacion_actual":"","observaciones":"","plan_tratamiento":""}`,
+    oculomotor:`Eres asistente clínico de Pablo González Rodríguez Col.4002. Rellena valoración oculomotora. SOLO JSON:\n{"paciente":"","motivo_consulta":"","cefalea_tarde":false,"fotofobia":false,"dolor_trabajo_visual":false,"inestabilidad":false,"ruido_visual":false,"alt_percepcion":false,"fatiga_visual":false,"dif_atencion":false,"fijacion":"","seguimiento":"","sacadas":"","resistencias":"","posicion_globos":"","valoracion_craneo":"","tecnicas_preparatorias":"","plan_tratamiento":"","observaciones":""}`,
+    vestibular:`Eres asistente clínico de Pablo González Rodríguez Col.4002. Rellena valoración vestibular. SOLO JSON:\n{"paciente":"","motivo_consulta":"","vertigo":false,"inestabilidad":false,"nistagmo":false,"tipo_nistagmo":"","hit":"","skew":"","hipofuncion_unilateral":false,"hipofuncion_bilateral":false,"central":false,"romberg":"","fukuda":"","marcha":"","banderas_rojas":"","ejercicios":"","frecuencia":"","plan_tratamiento":"","observaciones":""}`
+  };
+
+  try{
+    const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1500,messages:[{role:'user',content:prompts[fichaSeleccionada]+'\n\nTEXTO:\n'+contenido}]})});
+    const data=await r.json();
+    datosGen=JSON.parse(data.content[0].text.replace(/```json|```/g,'').trim());
+  }catch(e){datosGen={paciente:'Error al procesar',motivo_consulta:contenido.substring(0,200),observaciones:'Revisar manualmente'};}
+
+  document.getElementById('loading').classList.remove('visible');
+  mostrarFicha(datosGen);
+}
+
+function mostrarFicha(d){
+  document.getElementById('resultado').classList.add('visible');
+  const ahora=new Date();
+  const fecha=ahora.toLocaleDateString('es-ES',{day:'2-digit',month:'long',year:'numeric'});
+  const titulos={general:'Ficha General del Paciente',bruxismo:'Valoración Bruxismo — STAB',oculomotor:'Valoración Sistema Oculomotor',vestibular:'Valoración Vestibular'};
+  let html=`<div class="fr-header"><h2>📋 ${titulos[fichaSeleccionada]}</h2><span class="fecha">${fecha}</span></div>`;
+  if(fichaSeleccionada==='general'){
+    html+=sec('Datos personales',`<div class="campo-grid">${c('Paciente',d.paciente)}${c('DNI',d.dni)}${c('Teléfono',d.tlf)}${c('Año nacimiento',d.anio_nacimiento)}${c('Email',d.email)}${c('Profesión',d.profesion)}</div>`);
+    html+=sec('Datos clínicos',`<div class="campo-grid full">${c('Motivo de consulta',d.motivo_consulta)}</div><div class="campo-grid">${c('Tiempo evolución',d.tiempo_evolucion)}${c('Localización',d.localizacion)}${c('EVA',d.eva)}${c('Medicación',d.medicacion)}${c('Alergias',d.alergias_no_si+(d.alergia_a&&d.alergia_a!=='No referido'?' — '+d.alergia_a:''))}${c('Antecedentes',[d.antecedentes_hta?'HTA':'',d.antecedentes_dl?'DL':'',d.antecedentes_dm?'DM':'',d.antecedentes_otros||''].filter(Boolean).join(', ')||'Ninguno')}</div>`);
+    html+=sec('Valoración clínica',`<div class="campo-grid full">${c('Exploración física',d.exploracion_fisica)}${c('Juicio clínico',d.juicio_clinico)}${c('Plan de tratamiento',d.plan_tratamiento)}${c('Observaciones',d.observaciones)}</div>`);
+  }else if(fichaSeleccionada==='bruxismo'){
+    html+=sec('Paciente',`<div class="campo-grid">${c('Nombre',d.paciente)}${c('F. nacimiento',d.fecha_nacimiento)}</div><div class="campo-grid full">${c('Motivo',d.motivo_consulta)}</div>`);
+    html+=sec('Bruxismo del sueño',`<div class="campo-grid">${ck('Aprieta',d.bs_aprieta)}${ck('Rechina',d.bs_rechina)}</div>`);
+    html+=sec('Bruxismo de vigilia',`<div class="campo-grid">${ck('Aprieta',d.bv_aprieta)}${ck('Rechina',d.bv_rechina)}${ck('Tensión mandibular',d.tension_mandibular)}</div>`);
+    html+=sec('Síntomas',`<div class="campo-grid">${ck('Dolor mandibular',d.dolor_mandibular)}${ck('Cefalea',d.cefalea)}${ck('Desgaste dental',d.desgaste_dental)}${ck('Tinnitus',d.tinnitus)}${c('Diagnóstico TTM',d.diagnostico_ttm)}${c('Grado desgaste',d.grado_desgaste)}</div>`);
+    html+=sec('Psicosocial',`<div class="campo-grid">${c('Ansiedad',d.ansiedad)}${c('Depresión',d.depresion)}${c('Estrés',d.estres)}${ck('Apnea',d.apnea)}${ck('Insomnio',d.insomnio)}${c('Posición dormir',d.posicion_dormir)}</div>`);
+    html+=sec('Plan',`<div class="campo-grid full">${c('Plan de tratamiento',d.plan_tratamiento)}${c('Observaciones',d.observaciones)}</div>`);
+  }else if(fichaSeleccionada==='oculomotor'){
+    html+=sec('Paciente',`<div class="campo-grid">${c('Nombre',d.paciente)}${c('Motivo',d.motivo_consulta)}</div>`);
+    html+=sec('Síntomas',`<div class="campo-grid">${ck('Cefalea vespertina',d.cefalea_tarde)}${ck('Fotofobia',d.fotofobia)}${ck('Dolor trabajo visual',d.dolor_trabajo_visual)}${ck('Inestabilidad',d.inestabilidad)}${ck('Ruido visual',d.ruido_visual)}${ck('Alt. percepción espacial',d.alt_percepcion)}${ck('Fatiga visual',d.fatiga_visual)}${ck('Dif. atención visual',d.dif_atencion)}</div>`);
+    html+=sec('Exploración',`<div class="campo-grid">${c('Fijación',d.fijacion)}${c('Seguimiento',d.seguimiento)}${c('Sacadas',d.sacadas)}${c('Resistencias',d.resistencias)}${c('Posición globos',d.posicion_globos)}${c('Valoración cráneo',d.valoracion_craneo)}</div>`);
+    html+=sec('Tratamiento',`<div class="campo-grid full">${c('Técnicas preparatorias',d.tecnicas_preparatorias)}${c('Plan de tratamiento',d.plan_tratamiento)}${c('Observaciones',d.observaciones)}</div>`);
+  }else{
+    html+=sec('Paciente',`<div class="campo-grid">${c('Nombre',d.paciente)}${c('Motivo',d.motivo_consulta)}</div>`);
+    html+=sec('Valoración vestibular',`<div class="campo-grid">${ck('Vértigo/Inestabilidad',d.vertigo)}${ck('Nistagmo espontáneo',d.nistagmo)}${c('Tipo nistagmo',d.tipo_nistagmo)}${c('HIT',d.hit)}${c('Skew',d.skew)}${ck('Hipofunción unilateral',d.hipofuncion_unilateral)}${ck('Hipofunción bilateral',d.hipofuncion_bilateral)}${ck('Componente central',d.central)}</div>`);
+    html+=sec('Tests funcionales',`<div class="campo-grid">${c('Romberg',d.romberg)}${c('Fukuda',d.fukuda)}${c('Marcha',d.marcha)}${c('Banderas rojas',d.banderas_rojas||'Ninguna')}</div>`);
+    html+=sec('Tratamiento',`<div class="campo-grid full">${c('Ejercicios',d.ejercicios)}${c('Frecuencia',d.frecuencia)}${c('Plan',d.plan_tratamiento)}${c('Observaciones',d.observaciones)}</div>`);
+  }
+  document.getElementById('fichaResultado').innerHTML=html;
+}
+
+function sec(t,cont){return`<div class="seccion"><div class="sec-titulo">${t}</div>${cont}</div>`;}
+function c(l,v){const vac=!v||v==='No referido'||v===''||v==='false';return`<div class="campo"><label>${l}</label><div class="campo-valor ${vac?'vacio':''}">${vac?'No referido':v}</div></div>`;}
+function ck(l,v){const si=v===true||v==='true'||v==='Sí'||v==='SI';return`<div class="campo"><label>${l}</label><div class="campo-valor ${si?'alerta':''}">${si?'✓ Presente':'— No referido'}</div></div>`;}
+
+function copiarSheets(){
+  if(!datosGen)return;
+  const vals=Object.values(datosGen).map(v=>v===true?'SÍ':v===false?'NO':v||'').join('\t');
+  navigator.clipboard.writeText(vals).then(()=>alert('✓ Copiado. Ve a Google Sheets → nueva fila → Ctrl+V')).catch(()=>prompt('Copia:',vals));
+}
+function descargarTexto(){
+  if(!datosGen)return;
+  const fecha=new Date().toLocaleDateString('es-ES').replace(/\//g,'-');
+  const nombre=(datosGen.paciente||'Paciente').replace(/ /g,'_');
+  const cont='=== Historia Clínica PG Fisioterapia ===\nFecha: '+new Date().toLocaleString('es-ES')+'\n\n'+Object.entries(datosGen).map(([k,v])=>k.replace(/_/g,' ').toUpperCase()+': '+(v===true?'SÍ':v===false?'NO':v||'No referido')).join('\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([cont],{type:'text/plain;charset=utf-8'}));
+  a.download='HC_'+nombre+'_'+fecha+'.txt';a.click();
+}
+function resetApp(){
+  datosGen=null;textoGrab='';segs=0;grabando=false;
+  document.getElementById('transcripcion').value='';
+  document.getElementById('panel-entrada').style.display='block';
+  document.getElementById('btnGenerar').style.display='block';
+  document.getElementById('resultado').classList.remove('visible');
+  document.getElementById('audioOk').classList.remove('visible');
+  document.getElementById('recordCircle').textContent='🎙';
+  document.getElementById('recordCircle').classList.remove('recording');
+  document.getElementById('recordStatus').textContent='Pulsa para grabar';
+  document.getElementById('recordTimer').classList.remove('visible');
+}
+
+// ===== DOCUMENTOS Y FIRMA =====
+const docs={
+  tratamiento:{
+    titulo:'Consentimiento Informado — Tratamiento Fisioterapia',
+    html:`<h4>Clínica de Fisioterapia Pablo González Rodríguez</h4>
+<p>Colegiado nº 4002 · pablogonzalezfisiot@gmail.com</p>
+<div class="campo-doc"><label>Paciente (nombre y apellidos)</label><input type="text" id="doc-paciente" placeholder="Nombre completo"/></div>
+<div class="fila-2">
+<div class="campo-doc"><label>DNI/NIE</label><input type="text" id="doc-dni" placeholder="00000000X"/></div>
+<div class="campo-doc"><label>Fecha</label><input type="text" id="doc-fecha-f" placeholder="dd/mm/aaaa"/></div>
+</div>
+<h4>Declaración del paciente</h4>
+<p>He leído la información proporcionada sobre el tratamiento de fisioterapia. He tenido la oportunidad de hacer preguntas sobre mi valoración y tratamiento. Firmando abajo, consiento que se me aplique el tratamiento que se me ha explicado de forma suficiente y comprensible.</p>
+<p>Entiendo que tengo el derecho de rehusar parte o todo el tratamiento en cualquier momento. Entiendo mi plan de tratamiento y consiento en ser tratado por un fisioterapeuta colegiado.</p>
+<p>Declaro haber facilitado de manera leal y verdadera los datos sobre mi estado físico y salud que pudieran afectar a los tratamientos que se me van a realizar.</p>
+<h4>Protección de datos (RGPD)</h4>
+<p>Sus datos personales y clínicos serán tratados conforme al Reglamento (UE) 2016/679 (RGPD) y la Ley Orgánica 3/2018 (LOPDGDD), con la finalidad exclusiva de gestión clínica y asistencial. No serán cedidos a terceros salvo obligación legal. Puede ejercer sus derechos de acceso, rectificación y supresión escribiendo a pablogonzalezfisiot@gmail.com.</p>`
+  },
+  puncion:{
+    titulo:'Consentimiento Informado — Punción Seca (PGM)',
+    html:`<h4>Consentimiento Informado para el Tratamiento de Puntos Gatillo Miofasciales mediante Técnicas Invasivas (Punción Seca)</h4>
+<p>Elaborado conforme a la Ley General de Sanidad (14/1986) y la Ley 41/2002 de 14 de Noviembre.</p>
+<div class="campo-doc"><label>Paciente (nombre y apellidos)</label><input type="text" id="doc-paciente" placeholder="Nombre completo"/></div>
+<div class="fila-2">
+<div class="campo-doc"><label>DNI</label><input type="text" id="doc-dni" placeholder="00000000X"/></div>
+<div class="campo-doc"><label>Zona a tratar</label><input type="text" id="doc-zona" placeholder="Región anatómica"/></div>
+</div>
+<h4>¿Qué es la punción seca?</h4>
+<p>Consiste en la introducción de una aguja de acupuntura en el punto gatillo miofascial realizando varios abordajes, con el objetivo de disminuir el dolor y la limitación del movimiento.</p>
+<h4>Efectos secundarios posibles</h4>
+<ul class="lista-efectos">
+<li>Dolor postpunción (hasta 72h, similar a agujetas)</li>
+<li>Mareos durante la punción en personas muy sensibles</li>
+<li>Hematomas o dermatitis por contacto (poco frecuentes)</li>
+<li>Neumotórax (riesgo muy bajo en tratamiento torácico)</li>
+<li>Síncope vasovagal</li>
+</ul>
+<h4>Contraindicaciones declaradas por el paciente</h4>
+<p>Declaro NO encontrarme en ninguna de las siguientes situaciones: inmunodeficiencia, tratamiento con anticoagulantes sin control, alergia a metales, embarazo (1er trimestre), miedo insuperable a las agujas.</p>
+<h4>Declaración</h4>
+<p>He leído y comprendido la información anterior. Consiento libremente la aplicación de esta técnica y declaro haber facilitado con veracidad mis datos de salud.</p>`
+  },
+  imagenes:{
+    titulo:'Consentimiento Informado — Uso de Imágenes y Vídeos',
+    html:`<h4>Consentimiento Informado para el Uso de Imágenes y Vídeos en Redes Sociales</h4>
+<p>Clínica de Fisioterapia: Pablo González Rodríguez · pablogonzalezfisiot@gmail.com</p>
+<div class="campo-doc"><label>Nombre y apellidos</label><input type="text" id="doc-paciente" placeholder="Nombre completo"/></div>
+<div class="fila-2">
+<div class="campo-doc"><label>DNI/NIE/Pasaporte</label><input type="text" id="doc-dni" placeholder="00000000X"/></div>
+<div class="campo-doc"><label>Fecha de nacimiento</label><input type="text" id="doc-fnac" placeholder="dd/mm/aaaa"/></div>
+</div>
+<h4>Objeto del consentimiento</h4>
+<p>El/la abajo firmante autoriza de forma expresa, libre y voluntaria a la Clínica de Fisioterapia a la captación, reproducción y difusión de imágenes y/o vídeos durante la realización de sesiones de fisioterapia, ejercicios terapéuticos o valoraciones funcionales.</p>
+<h4>Finalidad del uso</h4>
+<p>Las imágenes podrán utilizarse con fines informativos, divulgativos y promocionales, incluyendo redes sociales corporativas (Instagram, Facebook, TikTok, YouTube), página web oficial y material audiovisual profesional. En ningún caso con fines distintos ni contrarios a la dignidad de la persona.</p>
+<h4>Autorización</h4>
+<div class="check-group">
+<label class="check-item"><input type="radio" name="auth-img" value="si"> AUTORIZO el uso de imágenes y/o vídeos</label>
+<label class="check-item"><input type="radio" name="auth-img" value="no"> NO AUTORIZO el uso de imágenes y/o vídeos</label>
+</div>
+<h4>Protección de datos (RGPD)</h4>
+<p>Las imágenes constituyen datos personales. Puede ejercer sus derechos de acceso, rectificación y supresión escribiendo a pablogonzalezfisiot@gmail.com. La retirada del consentimiento no tiene efectos retroactivos sobre material ya publicado.</p>`
+  },
+  rgpd:{
+    titulo:'Información sobre Protección de Datos — RGPD',
+    html:`<h4>Información básica sobre Protección de Datos Personales</h4>
+<p><strong>Responsable:</strong> Pablo González Rodríguez — Colegiado nº 4002</p>
+<p><strong>Contacto:</strong> pablogonzalezfisiot@gmail.com</p>
+<div class="campo-doc"><label>Nombre del paciente</label><input type="text" id="doc-paciente" placeholder="Nombre completo"/></div>
+<h4>Finalidad del tratamiento</h4>
+<p>Sus datos personales y datos de salud son tratados con la finalidad exclusiva de <strong>gestión clínica y asistencial</strong>: elaborar su historia clínica, registrar sesiones de tratamiento, gestionar citas y comunicarnos con usted sobre su proceso terapéutico.</p>
+<h4>Base legal</h4>
+<p>El tratamiento se basa en la ejecución de la relación contractual (prestación de servicios sanitarios) y en el cumplimiento de obligaciones legales sanitarias (Ley 41/2002 y normativa autonómica de salud).</p>
+<h4>Conservación de datos</h4>
+<p>Sus datos serán conservados durante el tiempo necesario para cumplir la finalidad y las obligaciones legales aplicables (mínimo 5 años desde el alta, según legislación sanitaria).</p>
+<h4>Sus derechos</h4>
+<p>Puede ejercer en cualquier momento los derechos de <strong>acceso, rectificación, supresión, limitación, oposición y portabilidad</strong> mediante solicitud escrita a pablogonzalezfisiot@gmail.com. También puede reclamar ante la Agencia Española de Protección de Datos (www.aepd.es).</p>
+<h4>Declaración del paciente</h4>
+<p>He sido informado/a de forma clara y comprensible sobre el tratamiento de mis datos personales y de salud.</p>`
+  }
+};
+
+function mostrarDoc(tipo){
+  docActual=tipo;
+  const d=docs[tipo];
+  document.getElementById('doc-titulo').textContent=d.titulo;
+  document.getElementById('doc-fecha').textContent=new Date().toLocaleDateString('es-ES',{day:'2-digit',month:'long',year:'numeric'});
+  document.getElementById('doc-contenido').innerHTML=d.html;
+  document.getElementById('selector-docs').style.display='none';
+  document.getElementById('doc-mostrado').classList.add('visible');
+  document.getElementById('firmaOk').classList.remove('visible');
+  document.getElementById('btnGuardar').disabled=true;
+  iniciarCanvas();
+  limpiarFirma();
+}
+
+function volverDocs(){
+  document.getElementById('selector-docs').style.display='block';
+  document.getElementById('doc-mostrado').classList.remove('visible');
+  docActual=null;
+}
+
+// ===== CANVAS FIRMA =====
+let ctx=null,dibujando=false;
+function iniciarCanvas(){
+  const canvas=document.getElementById('firmaCanvas');
+  const wrapper=document.getElementById('canvasWrapper');
+  canvas.width=wrapper.offsetWidth||600;
+  canvas.height=160;
+  ctx=canvas.getContext('2d');
+  ctx.strokeStyle='#1B5E20';
+  ctx.lineWidth=2.5;
+  ctx.lineCap='round';
+  ctx.lineJoin='round';
+  limpiarFirma();
+
+  canvas.addEventListener('mousedown',e=>{dibujando=true;wrapper.classList.add('firmando');const r=canvas.getBoundingClientRect();ctx.beginPath();ctx.moveTo((e.clientX-r.left)*(canvas.width/r.width),(e.clientY-r.top)*(canvas.height/r.height));});
+  canvas.addEventListener('mousemove',e=>{if(!dibujando)return;const r=canvas.getBoundingClientRect();ctx.lineTo((e.clientX-r.left)*(canvas.width/r.width),(e.clientY-r.top)*(canvas.height/r.height));ctx.stroke();});
+  canvas.addEventListener('mouseup',()=>{dibujando=false;});
+  canvas.addEventListener('touchstart',e=>{e.preventDefault();dibujando=true;wrapper.classList.add('firmando');const t=e.touches[0];const r=canvas.getBoundingClientRect();ctx.beginPath();ctx.moveTo((t.clientX-r.left)*(canvas.width/r.width),(t.clientY-r.top)*(canvas.height/r.height));},{passive:false});
+  canvas.addEventListener('touchmove',e=>{e.preventDefault();if(!dibujando)return;const t=e.touches[0];const r=canvas.getBoundingClientRect();ctx.lineTo((t.clientX-r.left)*(canvas.width/r.width),(t.clientY-r.top)*(canvas.height/r.height));ctx.stroke();},{passive:false});
+  canvas.addEventListener('touchend',()=>{dibujando=false;});
+}
+
+function limpiarFirma(){
+  if(!ctx)return;
+  const canvas=document.getElementById('firmaCanvas');
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle='#FAFAFA';
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle='#CCCCCC';
+  ctx.font='13px sans-serif';
+  ctx.textAlign='center';
+  ctx.fillText('Firme aquí con el dedo o stylus',canvas.width/2,canvas.height/2);
+  ctx.textAlign='left';
+  document.getElementById('canvasWrapper').classList.remove('firmando');
+  firmaSig=null;
+  document.getElementById('firmaOk').classList.remove('visible');
+  document.getElementById('btnGuardar').disabled=true;
+}
+
+function confirmarFirma(){
+  const canvas=document.getElementById('firmaCanvas');
+  const imgData=canvas.toDataURL('image/png');
+  firmaSig=imgData;
+  const ahora=new Date();
+  const ts=ahora.toLocaleDateString('es-ES',{day:'2-digit',month:'long',year:'numeric'})+' a las '+ahora.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
+  document.getElementById('firmaTimestamp').textContent='Firmado el '+ts+' en Zamora';
+  document.getElementById('firmaPreview').src=imgData;
+  document.getElementById('firmaOk').classList.add('visible');
+  document.getElementById('btnGuardar').disabled=false;
+}
+
+function guardarDocFirmado(){
+  if(!firmaSig){alert('Confirma la firma primero.');return;}
+  const pacInput=document.getElementById('doc-paciente');
+  const nombre=pacInput?pacInput.value||'Paciente':'Paciente';
+  const fecha=new Date().toLocaleDateString('es-ES').replace(/\//g,'-');
+  const tipos={tratamiento:'Consentimiento_Tratamiento',puncion:'Consentimiento_PuncionSeca',imagenes:'Consentimiento_Imagenes',rgpd:'Proteccion_Datos'};
+  const win=window.open('','_blank');
+  win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${docs[docActual].titulo}</title><style>body{font-family:Arial,sans-serif;max-width:700px;margin:40px auto;padding:20px;color:#212121;}h1{font-size:16px;color:#1B5E20;margin-bottom:20px;}h4{font-size:13px;color:#1B5E20;margin:16px 0 6px;text-transform:uppercase;}p{font-size:13px;line-height:1.6;margin-bottom:8px;}.firma-img{margin-top:20px;border:1px solid #ccc;border-radius:6px;max-width:300px;}.ts{font-size:11px;color:#666;margin-top:4px;}.pie{margin-top:30px;padding-top:16px;border-top:1px solid #ccc;font-size:12px;color:#666;}</style></head><body><h1>${docs[docActual].titulo}</h1><div>${document.getElementById('doc-contenido').innerHTML}</div><div><p style="margin-top:20px;font-weight:600;">Firma del paciente:</p><img class="firma-img" src="${firmaSig}" alt="Firma"/><div class="ts">${document.getElementById('firmaTimestamp').textContent}</div></div><div class="pie">Pablo González Rodríguez — Colegiado nº 4002 — pablogonzalezfisiot@gmail.com</div></body></html>`);
+  win.document.close();
+  setTimeout(()=>win.print(),500);
+  alert('✓ Documento guardado. Se ha abierto para imprimir/guardar como PDF.\n\nRecuerda también actualizar la columna de consentimientos en Google Sheets para el paciente: '+nombre);
+}
+</script>
+</body>
+</html>
